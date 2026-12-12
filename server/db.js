@@ -583,9 +583,12 @@ const origineRestaureeStmt = db.prepare("SELECT 1 FROM jobs WHERE json_extract(p
 export function estOrigineRestauree(nom) { return !!origineRestaureeStmt.get(`/api/uploads/${encodeURIComponent(String(nom))}`) }
 
 /** Edits and reels using this sound (music or voice-over), by name. */
-const sonDansMontagesStmt = db.prepare("SELECT nom FROM montages WHERE instr(data, ?) > 0")
-const sonDansReelsStmt = db.prepare("SELECT brief AS nom FROM reels WHERE instr(data, ?) > 0")
+// prepared on first use: `montages` and `reels` are created by montage.js and reel.js,
+// which load after this module, so preparing at import fails on a fresh database
+let sonDansMontagesStmt, sonDansReelsStmt
 export function usagesSon(nom) {
+  sonDansMontagesStmt ??= db.prepare("SELECT nom FROM montages WHERE instr(data, ?) > 0")
+  sonDansReelsStmt ??= db.prepare("SELECT brief AS nom FROM reels WHERE instr(data, ?) > 0")
   return [...sonDansMontagesStmt.all(String(nom)), ...sonDansReelsStmt.all(String(nom))].map(r => String(r.nom ?? '').slice(0, 60))
 }
 
